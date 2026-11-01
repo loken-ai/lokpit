@@ -8,6 +8,7 @@ All notable changes to this project are documented here, in the format of
 ### Changed
 
 - build: update egui to 0.37 and require Rust 1.95 or later.
+- Window: redraw it flat with a violet accent, cards for nodes and a side panel for findings.
 
 ## [0.1.0] - 2026-10-24
 

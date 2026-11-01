@@ -16,6 +16,7 @@ use eframe::egui;
 use crate::doctor::Finding;
 use crate::icons::Icon;
 use crate::model::ClusterSnapshot;
+use crate::theme;
 use crate::view;
 
 /// What the polling task publishes and the window reads. Held behind one lock, so a frame
@@ -30,6 +31,9 @@ pub struct Shared {
     /// What the latest round polled: the seeds and every node still announcing or answering.
     pub endpoints: Vec<String>,
 }
+
+/// Width of the side panel that carries what doctor found.
+const DOCTOR_W: f32 = 340.0;
 
 pub struct Gui {
     pub shared: Arc<Mutex<Shared>>,
@@ -87,54 +91,42 @@ impl eframe::App for Gui {
         egui::Panel::top("bar")
             .frame(
                 egui::Frame::NONE
-                    .fill(egui::Color32::from_rgb(0x16, 0x1b, 0x22))
-                    .inner_margin(egui::Margin::symmetric(12, 8)),
+                    .fill(theme::panel())
+                    .stroke(egui::Stroke::new(theme::HAIRLINE, theme::border()))
+                    .inner_margin(egui::Margin::symmetric(16, 10)),
             )
             .show(ui, |ui| {
                 ui.horizontal(|ui| {
-                    Icon::Globe.show(ui, 16.0, view::TEXT);
-                    ui.label(
-                        egui::RichText::new("lokpit")
-                            .size(15.0)
-                            .strong()
-                            .color(view::TEXT),
+                    Icon::Globe.show(ui, 20.0, theme::accent());
+                    ui.label(theme::title("lokpit", theme::size::TITLE));
+                    ui.add_space(theme::GAP_WIDGETS);
+                    theme::pill(ui, &format!("{polled} nodes polled"), theme::ink_dim());
+                    theme::pill(
+                        ui,
+                        &format!("every {}s", self.every.as_secs()),
+                        theme::ink_dim(),
                     );
-                    ui.separator();
-                    ui.label(
-                        egui::RichText::new(format!("{polled} nodes polled"))
-                            .size(11.0)
-                            .color(view::MUTED),
-                    );
-                    ui.label(
-                        egui::RichText::new(format!("every {}s", self.every.as_secs()))
-                            .size(11.0)
-                            .color(view::MUTED),
-                    );
-                    ui.label(
-                        egui::RichText::new(age(polled_at))
-                            .size(11.0)
-                            .color(view::MUTED),
-                    );
+                    theme::pill(ui, &age(polled_at), theme::success());
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         if ui
                             .add(egui::Button::image_and_text(
-                                Icon::Refresh.image(12.0, view::TEXT),
-                                egui::RichText::new("Refresh").size(11.0),
+                                Icon::Refresh.image(12.0, theme::ink()),
+                                egui::RichText::new("Refresh").size(theme::size::VALUE),
                             ))
                             .clicked()
                         {
                             self.refresh_now.store(true, Ordering::Relaxed);
                         }
                         let mut measure = self.measure.load(Ordering::Relaxed);
-                        if ui
-                            .checkbox(&mut measure, egui::RichText::new("Layer time").size(11.0))
+                        if theme::chip(ui, "Layer time", measure)
                             .on_hover_text(
                                 "Ask every node where a decode step's time goes, layer by \
                                  layer. Costs the nodes a device synchronisation per stage \
                                  while it is on.",
                             )
-                            .changed()
+                            .clicked()
                         {
+                            measure = !measure;
                             self.measure.store(measure, Ordering::Relaxed);
                             self.refresh_now.store(true, Ordering::Relaxed);
                         }
@@ -142,31 +134,45 @@ impl eframe::App for Gui {
                 });
             });
 
-        egui::Panel::bottom("doctor")
+        egui::Panel::right("doctor")
+            .exact_size(DOCTOR_W)
+            .resizable(false)
             .frame(
                 egui::Frame::NONE
-                    .fill(egui::Color32::from_rgb(0x16, 0x1b, 0x22))
-                    .inner_margin(egui::Margin::symmetric(12, 8)),
+                    .fill(theme::panel())
+                    .stroke(egui::Stroke::new(theme::HAIRLINE, theme::border()))
+                    .inner_margin(egui::Margin::same(theme::PANEL_PADDING)),
             )
             .show(ui, |ui| {
-                if let Some(note) = &note {
-                    ui.label(
-                        egui::RichText::new(note)
-                            .size(10.0)
-                            .color(view::MUTED)
-                            .italics(),
-                    );
-                }
-                view::findings(ui, &findings);
+                egui::ScrollArea::vertical()
+                    .auto_shrink([false, false])
+                    .show(ui, |ui| {
+                        if let Some(note) = &note {
+                            ui.label(
+                                egui::RichText::new(note)
+                                    .size(theme::size::SMALL)
+                                    .color(theme::ink_dim())
+                                    .italics(),
+                            );
+                            ui.add_space(theme::GAP_WIDGETS);
+                        }
+                        view::findings(ui, &findings);
+                    });
             });
 
-        egui::CentralPanel::default().show(ui, |ui| {
-            egui::ScrollArea::vertical()
-                .auto_shrink([false, false])
-                .show(ui, |ui| {
-                    view::cluster(ui, &snapshot);
-                });
-        });
+        egui::CentralPanel::default()
+            .frame(
+                egui::Frame::NONE
+                    .fill(theme::bg())
+                    .inner_margin(egui::Margin::same(16)),
+            )
+            .show(ui, |ui| {
+                egui::ScrollArea::vertical()
+                    .auto_shrink([false, false])
+                    .show(ui, |ui| {
+                        view::cluster(ui, &snapshot);
+                    });
+            });
 
         // The age in the top bar is a clock, so the window repaints without an event. Once a
         // second is enough to keep it honest and costs nothing between polls.
@@ -184,6 +190,7 @@ mod tests {
             .with_size(egui::vec2(1000.0, 700.0))
             .build_eframe(move |cc| {
                 egui_extras::install_image_loaders(&cc.egui_ctx);
+                crate::theme::apply(&cc.egui_ctx);
                 Gui {
                     shared: Arc::new(Mutex::new(shared)),
                     every: Duration::from_secs(5),

@@ -38,6 +38,8 @@ pub mod model;
 #[cfg(all(test, feature = "gui"))]
 mod screenshots;
 pub mod seeds;
+#[cfg(feature = "gui")]
+pub mod theme;
 pub mod tui;
 #[cfg(feature = "gui")]
 pub mod view;

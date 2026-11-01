@@ -73,6 +73,7 @@ fn main() -> eframe::Result<()> {
             move |cc| {
                 // Without these every SVG icon draws as the missing-image placeholder.
                 egui_extras::install_image_loaders(&cc.egui_ctx);
+                lokpit_core::theme::apply(&cc.egui_ctx);
                 let ctx = cc.egui_ctx.clone();
                 let shared_for_task = shared.clone();
                 let refresh_for_task = refresh_now.clone();

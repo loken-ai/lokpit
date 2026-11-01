@@ -148,9 +148,10 @@ fn cluster_window() {
     }));
 
     let mut harness = egui_kittest::Harness::builder()
-        .with_size(egui::vec2(1100.0, 760.0))
+        .with_size(egui::vec2(1400.0, 900.0))
         .build_eframe(move |cc| {
             egui_extras::install_image_loaders(&cc.egui_ctx);
+            crate::theme::apply(&cc.egui_ctx);
             Gui {
                 measure: std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false)),
                 shared,
