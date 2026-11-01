@@ -7,7 +7,7 @@ repository = "https://github.com/loken-ai/lokpit"
 license = "MIT OR Apache-2.0"
 keywords = ["monitoring", "cluster", "tui", "prometheus"]
 categories = ["command-line-utilities"]
-rust-version = "1.92"
+rust-version = "1.95"
 
 [lib]
 name = "lokpit_core"
@@ -39,15 +39,15 @@ crossterm = "0.28"
 # is exactly the machine an operator watches from.
 socket2 = { version = "0.5", features = ["all"] }
 
-eframe = { version = "0.35", default-features = false, features = ["glow", "default_fonts"], optional = true }
-egui = { version = "0.35", optional = true }
-egui_extras = { version = "0.35", features = ["svg"], optional = true }
+eframe = { version = "0.37", default-features = false, features = ["glow", "default_fonts"], optional = true }
+egui = { version = "0.37", optional = true }
+egui_extras = { version = "0.37", features = ["svg"], optional = true }
 
 # `wayland` and `x11` are the LINUX platform backends: without one of them the eframe -> winit
 # chain has no platform implementation and the build stops on winit's "platform not supported".
 # They mean nothing elsewhere and pull x11-dl in when enabled there, so they live here.
 [target.'cfg(target_os = "linux")'.dependencies]
-eframe = { version = "0.35", default-features = false, features = ["glow", "default_fonts", "wayland", "x11"], optional = true }
+eframe = { version = "0.37", default-features = false, features = ["glow", "default_fonts", "wayland", "x11"], optional = true }
 
 [features]
 default = ["gui"]
@@ -60,4 +60,4 @@ gui = ["dep:eframe", "dep:egui", "dep:egui_extras"]
 # offers wgpu and no other renderer, so the pixels come from a different rasteriser than the
 # glow the binary ships with; the layout is egui's own code either way, and this never leaves
 # the test profile.
-egui_kittest = { version = "0.35.0", features = ["wgpu", "snapshot", "eframe"] }
+egui_kittest = { version = "0.37", features = ["wgpu", "snapshot", "eframe"] }

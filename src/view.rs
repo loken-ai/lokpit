@@ -388,7 +388,14 @@ mod tests {
                 measuring: false,
                 layer_times: vec![],
             };
-            let mut harness = egui_kittest::Harness::new_ui(move |ui| node_card(ui, &node));
+            let mut loaders = false;
+            let mut harness = egui_kittest::Harness::new_ui(move |ui| {
+                if !loaders {
+                    egui_extras::install_image_loaders(ui.ctx());
+                    loaders = true;
+                }
+                node_card(ui, &node)
+            });
             harness.run();
             harness
                 .query_by_label_contains("error sending request")

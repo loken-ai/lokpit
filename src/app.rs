@@ -182,11 +182,14 @@ mod tests {
     fn window(shared: Shared) -> egui_kittest::Harness<'static, Gui> {
         let mut harness = egui_kittest::Harness::builder()
             .with_size(egui::vec2(1000.0, 700.0))
-            .build_eframe(move |_cc| Gui {
-                shared: Arc::new(Mutex::new(shared)),
-                every: Duration::from_secs(5),
-                refresh_now: Arc::new(AtomicBool::new(false)),
-                measure: Arc::new(AtomicBool::new(false)),
+            .build_eframe(move |cc| {
+                egui_extras::install_image_loaders(&cc.egui_ctx);
+                Gui {
+                    shared: Arc::new(Mutex::new(shared)),
+                    every: Duration::from_secs(5),
+                    refresh_now: Arc::new(AtomicBool::new(false)),
+                    measure: Arc::new(AtomicBool::new(false)),
+                }
             });
         harness.run_steps(3);
         harness
