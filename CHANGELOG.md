@@ -5,6 +5,8 @@ All notable changes to this project are documented here, in the format of
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-11-02
+
 ### Changed
 
 - build: update egui to 0.37 and require Rust 1.95 or later.
