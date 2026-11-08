@@ -124,6 +124,8 @@ impl LayerWire {
 struct PeersWire {
     #[serde(default)]
     peers: Vec<PeerView>,
+    #[serde(default)]
+    clustered: Option<bool>,
 }
 
 /// Which endpoint answered, and how long the answer took.
@@ -198,6 +200,7 @@ pub async fn poll_node(client: &reqwest::Client, endpoint: &str) -> Node {
             placements: vec![],
             in_flight: vec![],
             peers: vec![],
+            clustered: None,
             energy_j: None,
             errors,
             measuring: false,
@@ -212,6 +215,7 @@ pub async fn poll_node(client: &reqwest::Client, endpoint: &str) -> Node {
     }
     let peers: Timed<PeersWire> = get(client, &format!("{base}/api/cluster/peers"), short).await;
     // A build without the endpoint is not an error to report; it is a finding doctor makes.
+    let clustered = peers.value.as_ref().and_then(|p| p.clustered);
     let peers = peers.value.map(|p| p.peers).unwrap_or_default();
 
     let devices: Timed<DevicesWire> =
@@ -297,6 +301,7 @@ pub async fn poll_node(client: &reqwest::Client, endpoint: &str) -> Node {
         placements,
         in_flight,
         peers,
+        clustered,
         energy_j,
         errors,
         measuring,

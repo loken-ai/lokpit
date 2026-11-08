@@ -123,7 +123,12 @@ pub fn asymmetric_membership(s: &ClusterSnapshot) -> Vec<Finding> {
 pub fn no_peer_endpoint(s: &ClusterSnapshot) -> Vec<Finding> {
     s.nodes
         .iter()
-        .filter(|n| n.health == Health::Online && n.peers.is_empty() && n.state.is_some())
+        .filter(|n| {
+            n.health == Health::Online
+                && n.peers.is_empty()
+                && n.state.is_some()
+                && n.clustered != Some(false)
+        })
         .map(|n| {
             f(
                 "no-peer-view",
@@ -170,15 +175,15 @@ pub fn partial_energy(s: &ClusterSnapshot) -> Vec<Finding> {
     )]
 }
 
-/// A node that is up but not in a cluster: `/health` answers, `/api/cluster/state` does not.
+/// A node that is up but not in a cluster: `/api/cluster/peers` says `clustered: false`.
 pub fn standing_but_alone(s: &ClusterSnapshot) -> Vec<Finding> {
     s.nodes
         .iter()
-        .filter(|n| n.health != Health::Offline && n.state.is_none() && n.version.is_some())
+        .filter(|n| n.health != Health::Offline && n.clustered == Some(false))
         .map(|n| {
             f(
                 "not-clustered",
-                format!("{} answers but has no [cluster] block", n.endpoint),
+                format!("{} runs without a [cluster] block", n.endpoint),
             )
         })
         .collect()
@@ -239,6 +244,7 @@ mod tests {
             placements: vec![],
             in_flight: vec![],
             peers: vec![],
+            clustered: None,
             energy_j: Some(1.0),
             errors: vec![],
             measuring: false,
@@ -356,5 +362,27 @@ mod tests {
             ..Default::default()
         };
         assert_eq!(foreign_cluster(&s).len(), 1);
+    }
+
+    #[test]
+    fn a_node_without_a_cluster_block_is_not_clustered_and_has_no_peer_view_finding() {
+        let mut a = node("http://a", "a");
+        a.clustered = Some(false);
+        let s = ClusterSnapshot {
+            nodes: vec![a],
+            ..Default::default()
+        };
+        assert_eq!(standing_but_alone(&s).len(), 1);
+        assert!(no_peer_endpoint(&s).is_empty());
+    }
+
+    #[test]
+    fn a_build_without_the_peers_route_has_no_peer_view_and_is_not_flagged_alone() {
+        let s = ClusterSnapshot {
+            nodes: vec![node("http://a", "a")],
+            ..Default::default()
+        };
+        assert_eq!(no_peer_endpoint(&s).len(), 1);
+        assert!(standing_but_alone(&s).is_empty());
     }
 }

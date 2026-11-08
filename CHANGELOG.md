@@ -5,6 +5,10 @@ All notable changes to this project are documented here, in the format of
 
 ## [Unreleased]
 
+### Fixed
+
+- doctor: report a node without a cluster block as not-clustered and not as no-peer-view.
+
 ## [0.2.0] - 2026-11-02
 
 ### Changed

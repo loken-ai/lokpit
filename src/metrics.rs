@@ -161,6 +161,7 @@ mod tests {
             placements: vec![],
             in_flight: vec![],
             peers: vec![],
+            clustered: None,
             energy_j: energy,
             errors: vec![],
             measuring: false,

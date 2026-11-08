@@ -221,6 +221,9 @@ pub struct Node {
     /// What this node believes about the others. Empty when the build predates
     /// `/api/cluster/peers`, which is why an asymmetric partition is invisible without it.
     pub peers: Vec<PeerView>,
+    /// What `/api/cluster/peers` says of the node: `Some(false)` when it runs without a
+    /// `[cluster]` block, `None` when the build predates the route.
+    pub clustered: Option<bool>,
     /// `None` when energy reporting is off on that node, so any cluster total built from
     /// these is partial and has to say so.
     pub energy_j: Option<f64>,
@@ -269,6 +272,7 @@ impl Node {
             placements: vec![],
             in_flight: vec![],
             peers: vec![],
+            clustered: None,
             energy_j: None,
             errors: vec![],
             measuring: false,
@@ -362,6 +366,7 @@ mod tests {
             placements: vec![],
             in_flight: vec![],
             peers: vec![],
+            clustered: None,
             energy_j: e,
             errors: vec![],
             measuring: false,

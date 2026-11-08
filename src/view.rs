@@ -503,6 +503,7 @@ mod tests {
                 placements: vec![],
                 in_flight: vec![],
                 peers: vec![],
+                clustered: None,
                 energy_j: None,
                 errors,
                 measuring: false,

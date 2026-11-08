@@ -50,6 +50,7 @@ fn node(endpoint: &str, health: Health) -> Node {
         placements: vec![],
         in_flight: vec![],
         peers: vec![],
+        clustered: None,
         energy_j: Some(3290.8),
         errors: vec![],
         measuring: false,
