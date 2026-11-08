@@ -15,7 +15,7 @@ target/release/lokpit --node 192.0.2.10:11435
 
 ## State
 
-lokpit 0.1.0 builds from source.
+lokpit builds from source.
 No release archive and no package exist.
 
 | Command | What it does |
@@ -27,9 +27,9 @@ No release archive and no package exist.
 
 ## Documentation
 
-- [Overview](docs/start/overview.md), [Install](docs/start/install.md), [First run](docs/start/first-run.md) and [Concepts](docs/start/concepts.md)
-- Guides: [Watch a cluster](docs/guides/watch-a-cluster.md), [Diagnose a cluster](docs/guides/diagnose-a-cluster.md), [Measure layer time](docs/guides/measure-layer-time.md), [Export the metrics](docs/guides/export-metrics.md)
-- Reference: [Commands](docs/reference/commands.md), [Doctor rules](docs/reference/doctor-rules.md), [Metrics](docs/reference/metrics.md), [Views](docs/reference/views.md), [Node routes](docs/reference/node-routes.md)
+- [Overview](https://loken-ai.github.io/lokpit/overview/), [Install](https://loken-ai.github.io/lokpit/install/), [First run](https://loken-ai.github.io/lokpit/first-run/) and [Concepts](https://loken-ai.github.io/lokpit/concepts/)
+- Guides: [Watch a cluster](https://loken-ai.github.io/lokpit/watch-a-cluster/), [Diagnose a cluster](https://loken-ai.github.io/lokpit/diagnose-a-cluster/), [Measure layer time](https://loken-ai.github.io/lokpit/measure-layer-time/), [Export the metrics](https://loken-ai.github.io/lokpit/export-metrics/)
+- Reference: [Commands](https://loken-ai.github.io/lokpit/commands/), [Doctor rules](https://loken-ai.github.io/lokpit/doctor-rules/), [Metrics](https://loken-ai.github.io/lokpit/metrics/), [Views](https://loken-ai.github.io/lokpit/views/), [Node routes](https://loken-ai.github.io/lokpit/node-routes/)
 
 ## Contributing
 

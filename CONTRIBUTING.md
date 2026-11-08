@@ -55,7 +55,7 @@ Regenerate both after a change to what the views draw.
 | `src/app.rs`, `src/view.rs`, `src/theme.rs`, `src/icons.rs`, `src/icons/` | the window: the bar and the side panel, the cards, the palette and the icons |
 | `src/screenshots.rs` | the snapshot and the tests that draw the images |
 | `tests/devices.json` | a payload of `/api/distributed/devices` taken from a running node |
-| `docs/` | the user documentation, each file a page of the site |
+| `docs/img/` | the 2 images of the README |
 
 The core library knows neither ratatui nor egui.
 Both views and `doctor` read the same snapshot, so they cannot disagree.
@@ -76,5 +76,4 @@ A new rule gets a test that fires it and a test on a healthy cluster that keeps 
 
 ## Documentation
 
-The pages under `docs/` follow the conventions of the loken documentation.
-Check them with `dkt lint --enable site-annotation docs`.
+The user documentation lives in the `loken-ai.github.io` repository, under `docs/site/04-lokpit`.
