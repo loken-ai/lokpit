@@ -7,6 +7,7 @@ All notable changes to this project are documented here, in the format of
 
 ### Fixed
 
+- collect: ask every node at the same time, so a slow node delays only its own reading.
 - doctor: report a node without a cluster block as not-clustered and not as no-peer-view.
 
 ## [0.2.0] - 2026-11-02

@@ -326,13 +326,40 @@ pub async fn set_measuring(endpoints: &[String], on: bool) {
 
 /// Poll every node named, in parallel across nodes and in sequence within each one.
 pub async fn poll(endpoints: &[String], cluster: Option<String>) -> ClusterSnapshot {
-    let client = reqwest::Client::builder()
+    let base_client = reqwest::Client::builder()
         .user_agent(concat!("lokpit/", env!("CARGO_PKG_VERSION")))
         .build()
         .unwrap_or_default();
-    let mut nodes: Vec<Node> = Vec::with_capacity(endpoints.len());
+    let mut handles: Vec<tokio::task::JoinHandle<Node>> = Vec::with_capacity(endpoints.len());
     for endpoint in endpoints {
-        let node = poll_node(&client, endpoint).await;
+        let client = base_client.clone();
+        let endpoint = endpoint.clone();
+        let handle = tokio::spawn(async move { poll_node(&client, &endpoint).await });
+        handles.push(handle);
+    }
+    let mut nodes: Vec<Node> = Vec::with_capacity(endpoints.len());
+    for (endpoint, handle) in endpoints.iter().zip(handles) {
+        let node = match handle.await {
+            Ok(node) => node,
+            // A poll that panicked or was cancelled reads as a node that did not answer.
+            Err(_) => Node {
+                endpoint: endpoint.trim_end_matches('/').to_string(),
+                health: Health::Offline,
+                rtt_ms: None,
+                version: None,
+                uptime_s: None,
+                state: None,
+                devices: vec![],
+                placements: vec![],
+                in_flight: vec![],
+                peers: vec![],
+                clustered: None,
+                energy_j: None,
+                errors: vec!["poll failed".to_string()],
+                measuring: false,
+                layer_times: vec![],
+            },
+        };
         // The same daemon reached at two addresses - localhost and the one it advertises -
         // is one node. Its id says so; the first address that reached it is kept.
         let dup = node.state.as_ref().is_some_and(|s| {
@@ -423,5 +450,52 @@ mod tests {
             memory_bytes: d.memory_bytes,
         };
         assert_eq!(segment.layers(), 12);
+    }
+
+    /// A node that answers every request after a delay, with a health answer that names it.
+    async fn slow_node(delay: Duration) -> String {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        tokio::spawn(async move {
+            loop {
+                let Ok((mut socket, _)) = listener.accept().await else {
+                    return;
+                };
+                tokio::spawn(async move {
+                    let mut buffer = [0u8; 4096];
+                    let _ = socket.read(&mut buffer).await;
+                    tokio::time::sleep(delay).await;
+                    let body = format!(
+                        r#"{{"status":"ok","version":"0.0.0","uptime_seconds":1,"node_id":"{addr}"}}"#
+                    );
+                    let answer = format!(
+                        "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+                        body.len()
+                    );
+                    let _ = socket.write_all(answer.as_bytes()).await;
+                });
+            }
+        });
+        format!("http://{addr}")
+    }
+
+    /// Nodes are asked at the same time: 2 slow nodes take about the time of one.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_slow_node_delays_only_itself() {
+        let delay = Duration::from_millis(200);
+        let one = slow_node(delay).await;
+        let started = Instant::now();
+        poll(std::slice::from_ref(&one), None).await;
+        let alone = started.elapsed();
+        let two = vec![one, slow_node(delay).await];
+        let started = Instant::now();
+        let snapshot = poll(&two, None).await;
+        let both = started.elapsed();
+        assert_eq!(snapshot.nodes.len(), 2);
+        assert!(
+            both < alone * 3 / 2,
+            "2 nodes took {both:?}, one alone {alone:?}"
+        );
     }
 }
