@@ -22,7 +22,7 @@ No release archive and no package exist.
 |---|---|
 | `lokpit watch` | the terminal view, and the default command |
 | `lokpit doctor` | the findings of 8 consistency rules, and their count as the exit status |
-| `lokpit export` | 1 snapshot of the cluster as OpenMetrics text, on standard output |
+| `lokpit export` | 1 snapshot of the cluster as OpenMetrics text, on standard output, or served on `--listen ADDR` at `/metrics` |
 | `lokpit-gui` | the same view in a window |
 
 ## Documentation

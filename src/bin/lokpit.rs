@@ -44,8 +44,8 @@ enum Command {
     Doctor,
     /// Serve OpenMetrics for what no single node can measure.
     Export {
-        #[arg(long, default_value = "127.0.0.1:9800")]
-        listen: String,
+        #[arg(long)]
+        listen: Option<String>,
     },
 }
 
@@ -127,7 +127,31 @@ async fn main() -> ExitCode {
             ExitCode::from(u8::try_from(findings.len()).unwrap_or(u8::MAX))
         }
         Command::Export { listen } => {
-            let _ = listen;
+            if let Some(addr) = listen {
+                let listener = match tokio::net::TcpListener::bind(&addr).await {
+                    Ok(l) => l,
+                    Err(e) => {
+                        eprintln!("cannot listen on {addr}: {e}");
+                        return ExitCode::from(2);
+                    }
+                };
+                eprintln!("serving OpenMetrics on http://{addr}/metrics");
+                // Each scrape polls the cluster afresh.
+                let scrape = move || {
+                    let (seeds, cluster) = (seeds.clone(), cluster.clone());
+                    async move {
+                        let snapshot = one_shot(seeds, cluster, discover).await?;
+                        Some(metrics::encode(&snapshot, &doctor::all(&snapshot)))
+                    }
+                };
+                return match lokpit_core::metrics::serve(listener, scrape).await {
+                    Ok(()) => ExitCode::SUCCESS,
+                    Err(e) => {
+                        eprintln!("{e}");
+                        ExitCode::from(74)
+                    }
+                };
+            }
             let Some(snapshot) = one_shot(seeds, cluster, discover).await else {
                 return ExitCode::from(2);
             };
