@@ -8,18 +8,38 @@
 use std::collections::BTreeMap;
 use std::time::{Duration, Instant};
 
+use crate::cluster_auth::{
+    readable_by_others, ClusterAuth, ExposedSecret, Secret, DEFAULT_CLUSTER,
+};
 use crate::discovery::{Heard, Listener};
 use crate::model::ClusterSnapshot;
 
 /// Endpoints and the cluster name, from the flags and an optional config file. The file has
 /// the same `[cluster]` block a node reads, so an operator points lokpit at the node's own
 /// configuration rather than restating it.
+///
+/// A `secret` in that block signs every later call to a cluster route.
 pub fn from_flags_and_file(
     nodes: &[String],
     config: Option<&std::path::Path>,
 ) -> anyhow::Result<(Vec<String>, Option<String>)> {
+    let (out, cluster, auth) = load(nodes, config)?;
+    if let Some(auth) = auth {
+        crate::cluster_auth::install(auth);
+    }
+    Ok((out, cluster))
+}
+
+/// [`from_flags_and_file`] without installing the call key.
+///
+/// A file that holds a secret and that others can read is refused, and so is an empty secret.
+fn load(
+    nodes: &[String],
+    config: Option<&std::path::Path>,
+) -> anyhow::Result<(Vec<String>, Option<String>, Option<ClusterAuth>)> {
     let mut out = nodes.to_vec();
     let mut cluster = None;
+    let mut auth = None;
     if let Some(path) = config {
         #[derive(serde::Deserialize)]
         struct File {
@@ -31,9 +51,20 @@ pub fn from_flags_and_file(
             #[serde(default)]
             join: Vec<String>,
             advertise: Option<String>,
+            #[serde(default)]
+            secret: Option<String>,
         }
         let file: File = toml::from_str(&std::fs::read_to_string(path)?)?;
         if let Some(section) = file.cluster {
+            if let Some(secret) = section.secret {
+                if readable_by_others(path) {
+                    return Err(ExposedSecret(path.to_path_buf()).into());
+                }
+                let secret = Secret::new(secret)
+                    .ok_or_else(|| anyhow::anyhow!("[cluster] the cluster secret is empty"))?;
+                let name = section.name.as_deref().unwrap_or(DEFAULT_CLUSTER);
+                auth = Some(ClusterAuth::new(name, &secret));
+            }
             cluster = section.name;
             out.extend(section.advertise);
             out.extend(section.join);
@@ -42,7 +73,7 @@ pub fn from_flags_and_file(
     let mut out: Vec<String> = out.iter().map(|e| normalise(e)).collect();
     out.sort();
     out.dedup();
-    Ok((out, cluster))
+    Ok((out, cluster, auth))
 }
 
 /// One spelling per address: a scheme when none was given, no trailing slash. A bare
@@ -212,6 +243,61 @@ mod tests {
                 "http://192.0.2.3:11435"
             ]
         );
+        std::fs::remove_file(&path).ok();
+    }
+
+    fn config_file(name: &str, body: &str, mode: u32) -> std::path::PathBuf {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("target/seeds-tests");
+        std::fs::create_dir_all(&dir).expect("dir");
+        let path = dir.join(name);
+        std::fs::write(&path, body).expect("write");
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(mode)).expect("mode");
+        path
+    }
+
+    /// The secret of a private file yields a key, and the name defaults like a node's.
+    #[cfg(unix)]
+    #[test]
+    fn a_secret_in_a_private_file_is_read() {
+        let path = config_file(
+            "private.toml",
+            "[cluster]\nname = \"home\"\nsecret = \"s\"\n",
+            0o600,
+        );
+        let (_, cluster, auth) = load(&[], Some(&path)).expect("parse");
+        assert_eq!(cluster.as_deref(), Some("home"));
+        assert!(auth.is_some());
+        assert!(!format!("{auth:?}").contains("\"s\""));
+        std::fs::remove_file(&path).ok();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_secret_in_a_readable_file_is_refused() {
+        let path = config_file("open.toml", "[cluster]\nsecret = \"s\"\n", 0o644);
+        let err = load(&[], Some(&path)).expect_err("refused");
+        assert!(err.downcast_ref::<ExposedSecret>().is_some());
+        assert!(err.to_string().contains("chmod 600"), "{err}");
+        std::fs::remove_file(&path).ok();
+    }
+
+    /// A readable file without a secret is fine.
+    #[cfg(unix)]
+    #[test]
+    fn a_readable_file_without_a_secret_is_accepted() {
+        let path = config_file("plain.toml", "[cluster]\nname = \"home\"\n", 0o644);
+        let (_, _, auth) = load(&[], Some(&path)).expect("parse");
+        assert!(auth.is_none());
+        std::fs::remove_file(&path).ok();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn an_empty_secret_is_refused() {
+        let path = config_file("empty.toml", "[cluster]\nsecret = \"\"\n", 0o600);
+        let err = load(&[], Some(&path)).expect_err("refused");
+        assert!(err.to_string().contains("empty"), "{err}");
         std::fs::remove_file(&path).ok();
     }
 

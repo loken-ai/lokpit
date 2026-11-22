@@ -25,6 +25,24 @@ No release archive and no package exist.
 | `lokpit export` | 1 snapshot of the cluster as OpenMetrics text, on standard output, or served on `--listen ADDR` at `/metrics` |
 | `lokpit-gui` | the same view in a window |
 
+## Configuration file
+
+`--config FILE` reads the `[cluster]` block of a node'"'"'s own configuration file.
+lokpit takes `name`, `advertise` and `join` from it.
+It signs its calls to the cluster routes with the `secret` of that block, the way a node does.
+A file that holds a `secret` must not be readable by others: run `chmod 600` on it.
+
+With a `secret`, lokpit sends its calls to the cluster routes on the encrypted cluster link of each node, as a node does.
+It keeps 1 link per node, and opens it again once it closes.
+Its other calls go in plain HTTP.
+Without a `secret`, every call goes in plain HTTP.
+
+| A node | What lokpit shows for its state |
+|---|---|
+| answers the link in clear HTTP | the peer answered in clear HTTP: it runs a version without the link, or has no cluster secret |
+| holds another secret | the peer refused the link: it holds another cluster secret |
+| holds a secret while lokpit has none | the node answers `426` |
+
 ## Documentation
 
 - [Overview](https://loken-ai.github.io/lokpit/overview/), [Install](https://loken-ai.github.io/lokpit/install/), [First run](https://loken-ai.github.io/lokpit/first-run/) and [Concepts](https://loken-ai.github.io/lokpit/concepts/)

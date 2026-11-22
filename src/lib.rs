@@ -28,6 +28,8 @@
 
 #[cfg(feature = "gui")]
 pub mod app;
+pub mod cluster_auth;
+pub mod cluster_link;
 pub mod collect;
 pub mod discovery;
 pub mod doctor;
@@ -35,6 +37,7 @@ pub mod doctor;
 pub mod icons;
 pub mod metrics;
 pub mod model;
+pub mod noise;
 #[cfg(all(test, feature = "gui"))]
 mod screenshots;
 pub mod seeds;

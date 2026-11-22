@@ -144,7 +144,7 @@ async fn get<T: for<'de> Deserialize<'de>>(
     // separate ping would measure a path the router does not price, and counting parse time
     // would blame the network for the size of a payload.
     let started = Instant::now();
-    let sent = client.get(url).timeout(timeout).send().await;
+    let sent = crate::cluster_auth::send(client.get(url).timeout(timeout)).await;
     let elapsed = started.elapsed();
     match sent {
         Ok(response) => match response.json::<T>().await {
@@ -320,7 +320,7 @@ pub async fn set_measuring(endpoints: &[String], on: bool) {
             "{}/api/layer_perf?enable={flag}",
             endpoint.trim_end_matches('/')
         );
-        let _ = client.get(url).timeout(Duration::from_secs(2)).send().await;
+        let _ = crate::cluster_auth::send(client.get(url).timeout(Duration::from_secs(2))).await;
     }
 }
 

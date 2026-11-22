@@ -30,8 +30,18 @@ anyhow = "1"
 clap = { version = "4", features = ["derive"] }
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
 serde = { version = "1", features = ["derive"] }
+hmac = "0.12"
+sha2 = "0.10"
+hex = "0.4"
+rand = "0.10"
 serde_json = "1"
-tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "net"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "net", "io-util"] }
+# The encrypted cluster link: HTTP/2 on the link, and the Noise handshake of `noise.rs`.
+hyper = { version = "1", features = ["client", "http2"] }
+hyper-util = { version = "0.1", features = ["tokio"] }
+chacha20poly1305 = { version = "0.11.0", default-features = false, features = ["alloc"] }
+x25519-dalek = { version = "3.0.0", features = ["static_secrets"] }
+blake2 = "0.10.6"
 toml = "0.8"
 ratatui = "0.29"
 crossterm = "0.28"
@@ -61,3 +71,5 @@ gui = ["dep:eframe", "dep:egui", "dep:egui_extras"]
 # glow the binary ships with; the layout is egui's own code either way, and this never leaves
 # the test profile.
 egui_kittest = { version = "0.37", features = ["wgpu", "snapshot", "eframe"] }
+# The tests serve the encrypted cluster link as a node does.
+hyper = { version = "1", features = ["server"] }

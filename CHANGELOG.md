@@ -5,6 +5,10 @@ All notable changes to this project are documented here, in the format of
 
 ## [Unreleased]
 
+### Added
+
+- Cluster: sign the calls to nodes with a cluster secret and encrypt them.
+
 ### Fixed
 
 - export: serve the metrics at /metrics on the address --listen gives.
