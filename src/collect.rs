@@ -147,6 +147,11 @@ async fn get<T: for<'de> Deserialize<'de>>(
     let sent = crate::cluster_auth::send(client.get(url).timeout(timeout)).await;
     let elapsed = started.elapsed();
     match sent {
+        Ok(response) if !response.status().is_success() => Timed {
+            value: None,
+            elapsed,
+            error: Some(format!("{url}: {}", refusal(response.status()))),
+        },
         Ok(response) => match response.json::<T>().await {
             Ok(value) => Timed {
                 value: Some(value),
@@ -164,6 +169,15 @@ async fn get<T: for<'de> Deserialize<'de>>(
             elapsed,
             error: Some(format!("{url}: {e}")),
         },
+    }
+}
+
+/// What a status other than success means to someone watching the node.
+fn refusal(status: reqwest::StatusCode) -> String {
+    match status.as_u16() {
+        401 => format!("{status}: the node holds another cluster secret"),
+        426 => format!("{status}: the node needs its cluster secret to answer"),
+        _ => status.to_string(),
     }
 }
 
@@ -478,6 +492,37 @@ mod tests {
             }
         });
         format!("http://{addr}")
+    }
+
+    /// A node that answers every request with `status` and a body that is not JSON.
+    async fn refusing_node(status: &'static str) -> String {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        tokio::spawn(async move {
+            while let Ok((mut socket, _)) = listener.accept().await {
+                tokio::spawn(async move {
+                    let mut buffer = [0u8; 4096];
+                    let _ = socket.read(&mut buffer).await;
+                    let answer = format!(
+                        "HTTP/1.1 {status}\r\ncontent-length: 7\r\nconnection: close\r\n\r\nrefused"
+                    );
+                    let _ = socket.write_all(answer.as_bytes()).await;
+                });
+            }
+        });
+        format!("http://{addr}")
+    }
+
+    /// A refused request names its status, not a parse error of its body.
+    #[tokio::test]
+    async fn a_refused_request_names_its_status() {
+        let endpoint = refusing_node("426 Upgrade Required").await;
+        let client = reqwest::Client::new();
+        let node = poll_node(&client, &endpoint).await;
+        let error = node.errors.first().expect("an error");
+        assert!(error.contains("426"), "{error}");
+        assert!(error.contains("cluster secret"), "{error}");
     }
 
     /// Nodes are asked at the same time: 2 slow nodes take about the time of one.
