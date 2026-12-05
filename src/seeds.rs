@@ -246,6 +246,7 @@ mod tests {
         std::fs::remove_file(&path).ok();
     }
 
+    #[cfg(unix)]
     fn config_file(name: &str, body: &str, mode: u32) -> std::path::PathBuf {
         use std::os::unix::fs::PermissionsExt;
         let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("target/seeds-tests");
