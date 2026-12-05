@@ -5,6 +5,8 @@ All notable changes to this project are documented here, in the format of
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-05
+
 ### Added
 
 - Cluster: sign the calls to nodes with a cluster secret and encrypt them.
